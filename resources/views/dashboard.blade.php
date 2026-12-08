@@ -47,6 +47,7 @@
             </div>
 
             <!-- Stat 2: Maintenance Collection -->
+            @if(\App\Models\TenantModule::isEnabledForTenant($user->tenant_id, 'maintenance-bills'))
             <div class="min-w-[145px] flex-shrink-0 p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 flex flex-col justify-between">
                 <div class="flex items-center justify-between mb-2">
                     <div class="w-8 h-8 rounded-xl bg-[#ffd76a]/20 border border-[#ffd76a]/40 flex items-center justify-center text-[#ffd76a]">
@@ -59,8 +60,10 @@
                     <div class="text-[11px] text-white/50 font-medium mt-0.5">Collected</div>
                 </div>
             </div>
+            @endif
 
             <!-- Stat 3: Complaints -->
+            @if(\App\Models\TenantModule::isEnabledForTenant($user->tenant_id, 'complaints'))
             <div class="min-w-[135px] flex-shrink-0 p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 flex flex-col justify-between">
                 <div class="flex items-center justify-between mb-2">
                     <div class="w-8 h-8 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-300">
@@ -73,6 +76,7 @@
                     <div class="text-[11px] text-white/50 font-medium mt-0.5">Issues</div>
                 </div>
             </div>
+            @endif
 
             <!-- Stat 4: Approvals -->
             <div class="min-w-[135px] flex-shrink-0 p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 flex flex-col justify-between">
@@ -93,58 +97,61 @@
 
     <!-- ===== Quick Access Modules Grid ===== -->
     <div>
+        @php
+            $tiles = [
+                ['residents.index', 'from-[#3b82f6] to-[#1d4ed8]', 'Residents', 'groups', 'users'],
+                ['maintenance.index', 'from-[#f59e0b] to-[#d97706]', 'Maintenance', 'receipt_long', 'maintenance-bills'],
+                ['expenses.index', 'from-[#14b8a6] to-[#0f766e]', 'Expenses', 'payments', 'expenses'],
+                ['complaints.index', 'from-[#ef4444] to-[#b91c1c]', 'Complaints', 'report_problem', 'complaints'],
+                ['visitors.index', 'from-[#10b981] to-[#047857]', 'Visitors', 'badge', 'visitors'],
+                ['notices.index', 'from-[#8b5cf6] to-[#6d28d9]', 'Notices', 'campaign', 'notices'],
+                ['events.index', 'from-[#ec4899] to-[#be185d]', 'Events', 'event', 'events'],
+                ['parking.index', 'from-[#06b6d4] to-[#0e7490]', 'Parking', 'local_parking', 'parking-slots'],
+                ['services.index', 'from-[#f97316] to-[#c2410c]', 'Services', 'handyman', 'service-providers'],
+                ['community.index', 'from-[#6366f1] to-[#4338ca]', 'Announcements', 'campaign', 'community-posts'],
+                ['healthcare.index', 'from-[#14b8a6] to-[#0f766e]', 'Healthcare', 'local_hospital', 'healthcare-contacts'],
+                ['jobs.index', 'from-[#eab308] to-[#ca8a04]', 'Jobs', 'work', 'job-posts'],
+                ['smart.index', 'from-[#0284c7] to-[#0369a1]', 'Smart City', 'precision_manufacturing', null],
+                ['reports.index', 'from-[#a855f7] to-[#7e22ce]', 'Reports', 'analytics', null],
+                ['roles.index', 'from-[#64748b] to-[#334155]', 'Roles', 'admin_panel_settings', 'roles'],
+            ];
+
+            $visibleTiles = collect($tiles)->filter(function ($tile) use ($user) {
+                [$route, $gradient, $label, $icon, $moduleKey] = $tile;
+                if ($moduleKey && ! \App\Models\TenantModule::isEnabledForTenant($user->tenant_id, $moduleKey)) {
+                    return false;
+                }
+                $requiredPermission = match ($route) {
+                    'residents.index' => 'View residents',
+                    'maintenance.index' => 'Manage bills',
+                    'complaints.index' => 'Manage complaints',
+                    'reports.index' => 'View reports',
+                    'roles.index' => 'Manage roles',
+                    default => null,
+                };
+                return ! $requiredPermission || $user->canPermission($requiredPermission);
+            })->values();
+        @endphp
+
         <div class="flex items-center justify-between mb-3 px-1">
             <div class="flex items-center gap-2">
                 <span class="w-1.5 h-4 rounded-full bg-gradient-to-b from-[#ffd76a] to-[#7c3aed]"></span>
                 <h3 class="font-display font-bold text-sm text-[#e8ddff] uppercase tracking-wider">Quick Services</h3>
             </div>
-            <span class="font-mono text-[10px] text-white/40">15 MODULES</span>
+            <span class="font-mono text-[10px] text-white/40">{{ $visibleTiles->count() }} MODULES</span>
         </div>
 
-        @php
-            $tiles = [
-                ['residents.index', 'from-[#3b82f6] to-[#1d4ed8]', 'Residents', 'groups'],
-                ['maintenance.index', 'from-[#f59e0b] to-[#d97706]', 'Maintenance', 'receipt_long'],
-                ['expenses.index', 'from-[#14b8a6] to-[#0f766e]', 'Expenses', 'payments'],
-                ['complaints.index', 'from-[#ef4444] to-[#b91c1c]', 'Complaints', 'report_problem'],
-                ['visitors.index', 'from-[#10b981] to-[#047857]', 'Visitors', 'badge'],
-                ['notices.index', 'from-[#8b5cf6] to-[#6d28d9]', 'Notices', 'campaign'],
-                ['events.index', 'from-[#ec4899] to-[#be185d]', 'Events', 'event'],
-                ['parking.index', 'from-[#06b6d4] to-[#0e7490]', 'Parking', 'local_parking'],
-                ['services.index', 'from-[#f97316] to-[#c2410c]', 'Services', 'handyman'],
-                ['community.index', 'from-[#6366f1] to-[#4338ca]', 'Announcements', 'campaign'],
-                ['healthcare.index', 'from-[#14b8a6] to-[#0f766e]', 'Healthcare', 'local_hospital'],
-                ['jobs.index', 'from-[#eab308] to-[#ca8a04]', 'Jobs', 'work'],
-                ['smart.index', 'from-[#0284c7] to-[#0369a1]', 'Smart City', 'precision_manufacturing'],
-                ['reports.index', 'from-[#a855f7] to-[#7e22ce]', 'Reports', 'analytics'],
-                ['roles.index', 'from-[#64748b] to-[#334155]', 'Roles', 'admin_panel_settings'],
-            ];
-        @endphp
-
         <div class="flex gap-2.5 overflow-x-auto pb-1 -mx-2 px-2 scrollbar-hide">
-            @foreach($tiles as [$route, $gradient, $label, $icon])
-                @php
-                    $requiredPermission = match ($route) {
-                        'residents.index' => 'View residents',
-                        'maintenance.index' => 'Manage bills',
-                        'expenses.index' => null,
-                        'complaints.index' => 'Manage complaints',
-                        'reports.index' => 'View reports',
-                        'roles.index' => 'Manage roles',
-                        default => null,
-                    };
-                @endphp
-                @if (! $requiredPermission || $user->canPermission($requiredPermission))
-                    <a href="{{ route($route) }}"
-                       class="glass-card-interactive min-w-[88px] flex-shrink-0 flex flex-col items-center justify-center p-3 rounded-2xl text-center group cursor-pointer">
-                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br {{ $gradient }} flex items-center justify-center text-white shadow-lg group-hover:scale-110 group-active:scale-95 transition-transform mb-1.5">
-                            <span class="material-symbols-outlined text-2xl drop-shadow">{{ $icon }}</span>
-                        </div>
-                        <span class="text-[11px] font-semibold text-[#e8ddff] leading-tight group-hover:text-white truncate w-full">
-                            {{ $label }}
-                        </span>
-                    </a>
-                @endif
+            @foreach($visibleTiles as [$route, $gradient, $label, $icon, $moduleKey])
+                <a href="{{ route($route) }}"
+                   class="glass-card-interactive min-w-[88px] flex-shrink-0 flex flex-col items-center justify-center p-3 rounded-2xl text-center group cursor-pointer">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br {{ $gradient }} flex items-center justify-center text-white shadow-lg group-hover:scale-110 group-active:scale-95 transition-transform mb-1.5">
+                        <span class="material-symbols-outlined text-2xl drop-shadow">{{ $icon }}</span>
+                    </div>
+                    <span class="text-[11px] font-semibold text-[#e8ddff] leading-tight group-hover:text-white truncate w-full">
+                        {{ $label }}
+                    </span>
+                </a>
             @endforeach
         </div>
     </div>

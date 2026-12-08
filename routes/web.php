@@ -161,88 +161,112 @@ Route::middleware(['auth', 'approved', 'tenant.active'])->group(function () {
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
 
     // Residents
-    Route::get('/residents', [ResidentController::class, 'index'])->name('residents.index');
-    Route::get('/residents/create', [ResidentController::class, 'create'])->name('residents.create');
-    Route::post('/residents', [ResidentController::class, 'store'])->name('residents.store');
-    Route::post('/residents/{resident}/approve', [ResidentController::class, 'approve'])->name('residents.approve');
-    Route::post('/residents/{resident}/reject', [ResidentController::class, 'reject'])->name('residents.reject');
+    Route::middleware('module:users')->group(function () {
+        Route::get('/residents', [ResidentController::class, 'index'])->name('residents.index');
+        Route::get('/residents/create', [ResidentController::class, 'create'])->name('residents.create');
+        Route::post('/residents', [ResidentController::class, 'store'])->name('residents.store');
+        Route::post('/residents/{resident}/approve', [ResidentController::class, 'approve'])->name('residents.approve');
+        Route::post('/residents/{resident}/reject', [ResidentController::class, 'reject'])->name('residents.reject');
+    });
 
     // Maintenance
-    Route::get('/maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
-    Route::get('/maintenance/create', [MaintenanceController::class, 'create'])->name('maintenance.create');
-    Route::post('/maintenance', [MaintenanceController::class, 'store'])->name('maintenance.store');
-    Route::post('/maintenance/bulk-delete', [MaintenanceController::class, 'bulkDestroy'])->name('maintenance.bulk-destroy');
-    Route::post('/maintenance/bulk-restore', [MaintenanceController::class, 'bulkRestore'])->name('maintenance.bulk-restore');
-    Route::post('/maintenance/{id}/restore', [MaintenanceController::class, 'restore'])->name('maintenance.restore');
-    Route::delete('/maintenance/{bill}', [MaintenanceController::class, 'destroy'])->name('maintenance.destroy');
-    Route::post('/maintenance/{bill}/pay', [MaintenanceController::class, 'pay'])->name('maintenance.pay');
+    Route::middleware('module:maintenance-bills')->group(function () {
+        Route::get('/maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
+        Route::get('/maintenance/create', [MaintenanceController::class, 'create'])->name('maintenance.create');
+        Route::post('/maintenance', [MaintenanceController::class, 'store'])->name('maintenance.store');
+        Route::post('/maintenance/bulk-delete', [MaintenanceController::class, 'bulkDestroy'])->name('maintenance.bulk-destroy');
+        Route::post('/maintenance/bulk-restore', [MaintenanceController::class, 'bulkRestore'])->name('maintenance.bulk-restore');
+        Route::post('/maintenance/{id}/restore', [MaintenanceController::class, 'restore'])->name('maintenance.restore');
+        Route::delete('/maintenance/{bill}', [MaintenanceController::class, 'destroy'])->name('maintenance.destroy');
+        Route::post('/maintenance/{bill}/pay', [MaintenanceController::class, 'pay'])->name('maintenance.pay');
+    });
 
     // Expenses
-    Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
-    Route::get('/expenses/create', [ExpenseController::class, 'create'])->name('expenses.create');
-    Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
-    Route::get('/expenses/{expense}/edit', [ExpenseController::class, 'edit'])->name('expenses.edit');
-    Route::put('/expenses/{expense}', [ExpenseController::class, 'update'])->name('expenses.update');
-    Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
+    Route::middleware('module:expenses')->group(function () {
+        Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
+        Route::get('/expenses/create', [ExpenseController::class, 'create'])->name('expenses.create');
+        Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+        Route::get('/expenses/{expense}/edit', [ExpenseController::class, 'edit'])->name('expenses.edit');
+        Route::put('/expenses/{expense}', [ExpenseController::class, 'update'])->name('expenses.update');
+        Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
+    });
 
     // Complaints
-    Route::get('/complaints', [ComplaintController::class, 'index'])->name('complaints.index');
-    Route::get('/complaints/create', [ComplaintController::class, 'create'])->name('complaints.create');
-    Route::post('/complaints', [ComplaintController::class, 'store'])->name('complaints.store');
-    Route::patch('/complaints/{complaint}/status', [ComplaintController::class, 'updateStatus'])->name('complaints.status');
-    Route::post('/complaints/{complaint}/rating', [ComplaintController::class, 'storeRating'])->name('complaints.rating');
-    Route::post('/complaints/{complaint}/messages', [ComplaintController::class, 'storeMessage'])->name('complaints.messages.store');
+    Route::middleware('module:complaints')->group(function () {
+        Route::get('/complaints', [ComplaintController::class, 'index'])->name('complaints.index');
+        Route::get('/complaints/create', [ComplaintController::class, 'create'])->name('complaints.create');
+        Route::post('/complaints', [ComplaintController::class, 'store'])->name('complaints.store');
+        Route::patch('/complaints/{complaint}/status', [ComplaintController::class, 'updateStatus'])->name('complaints.status');
+        Route::post('/complaints/{complaint}/rating', [ComplaintController::class, 'storeRating'])->name('complaints.rating');
+        Route::post('/complaints/{complaint}/messages', [ComplaintController::class, 'storeMessage'])->name('complaints.messages.store');
+    });
 
     // Visitors
-    Route::get('/visitors', [VisitorController::class, 'index'])->name('visitors.index');
-    Route::get('/visitors/create', [VisitorController::class, 'create'])->name('visitors.create');
-    Route::post('/visitors', [VisitorController::class, 'store'])->name('visitors.store');
-    Route::post('/visitors/{visitor}/checkin', [VisitorController::class, 'checkIn'])->name('visitors.checkin');
-    Route::post('/visitors/{visitor}/checkout', [VisitorController::class, 'checkOut'])->name('visitors.checkout');
+    Route::middleware('module:visitors')->group(function () {
+        Route::get('/visitors', [VisitorController::class, 'index'])->name('visitors.index');
+        Route::get('/visitors/create', [VisitorController::class, 'create'])->name('visitors.create');
+        Route::post('/visitors', [VisitorController::class, 'store'])->name('visitors.store');
+        Route::post('/visitors/{visitor}/checkin', [VisitorController::class, 'checkIn'])->name('visitors.checkin');
+        Route::post('/visitors/{visitor}/checkout', [VisitorController::class, 'checkOut'])->name('visitors.checkout');
+    });
 
     // Notices
-    Route::get('/notices', [NoticeController::class, 'index'])->name('notices.index');
-    Route::get('/notices/create', [NoticeController::class, 'create'])->name('notices.create');
-    Route::post('/notices', [NoticeController::class, 'store'])->name('notices.store');
-    Route::delete('/notices/{notice}', [NoticeController::class, 'destroy'])->name('notices.destroy');
+    Route::middleware('module:notices')->group(function () {
+        Route::get('/notices', [NoticeController::class, 'index'])->name('notices.index');
+        Route::get('/notices/create', [NoticeController::class, 'create'])->name('notices.create');
+        Route::post('/notices', [NoticeController::class, 'store'])->name('notices.store');
+        Route::delete('/notices/{notice}', [NoticeController::class, 'destroy'])->name('notices.destroy');
+    });
 
     // Events
-    Route::get('/events', [EventController::class, 'index'])->name('events.index');
-    Route::get('/events/create', [EventController::class, 'create'])->name('events.create');
-    Route::post('/events', [EventController::class, 'store'])->name('events.store');
-    Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
-    Route::post('/events/{event}/rsvp', [EventController::class, 'rsvp'])->name('events.rsvp');
-    Route::post('/events/{event}/pay', [EventController::class, 'submitPayment'])->name('events.pay');
-    Route::post('/event-payments/{payment}/approve', [EventController::class, 'approvePayment'])->name('events.payments.approve');
-    Route::post('/event-payments/{payment}/reject', [EventController::class, 'rejectPayment'])->name('events.payments.reject');
+    Route::middleware('module:events')->group(function () {
+        Route::get('/events', [EventController::class, 'index'])->name('events.index');
+        Route::get('/events/create', [EventController::class, 'create'])->name('events.create');
+        Route::post('/events', [EventController::class, 'store'])->name('events.store');
+        Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
+        Route::post('/events/{event}/rsvp', [EventController::class, 'rsvp'])->name('events.rsvp');
+        Route::post('/events/{event}/pay', [EventController::class, 'submitPayment'])->name('events.pay');
+        Route::post('/event-payments/{payment}/approve', [EventController::class, 'approvePayment'])->name('events.payments.approve');
+        Route::post('/event-payments/{payment}/reject', [EventController::class, 'rejectPayment'])->name('events.payments.reject');
+    });
 
     // Parking
-    Route::get('/parking', [ParkingController::class, 'index'])->name('parking.index');
-    Route::get('/parking/create', [ParkingController::class, 'create'])->name('parking.create');
-    Route::post('/parking', [ParkingController::class, 'store'])->name('parking.store');
+    Route::middleware('module:parking-slots')->group(function () {
+        Route::get('/parking', [ParkingController::class, 'index'])->name('parking.index');
+        Route::get('/parking/create', [ParkingController::class, 'create'])->name('parking.create');
+        Route::post('/parking', [ParkingController::class, 'store'])->name('parking.store');
+    });
 
     // Services
-    Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
-    Route::get('/services/create', [ServiceController::class, 'create'])->name('services.create');
-    Route::post('/services', [ServiceController::class, 'store'])->name('services.store');
+    Route::middleware('module:service-providers')->group(function () {
+        Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
+        Route::get('/services/create', [ServiceController::class, 'create'])->name('services.create');
+        Route::post('/services', [ServiceController::class, 'store'])->name('services.store');
+    });
 
     // Community
-    Route::get('/community', [CommunityController::class, 'index'])->name('community.index');
-    Route::post('/community', [CommunityController::class, 'store'])->name('community.store');
-    Route::patch('/community/{post}', [CommunityController::class, 'update'])->name('community.update');
-    Route::post('/community/{post}/like', [CommunityController::class, 'like'])->name('community.like');
-    Route::post('/community/{post}/comments', [CommunityController::class, 'storeComment'])->name('community.comments.store');
-    Route::post('/community/{post}/vote', [CommunityController::class, 'vote'])->name('community.vote');
+    Route::middleware('module:community-posts')->group(function () {
+        Route::get('/community', [CommunityController::class, 'index'])->name('community.index');
+        Route::post('/community', [CommunityController::class, 'store'])->name('community.store');
+        Route::patch('/community/{post}', [CommunityController::class, 'update'])->name('community.update');
+        Route::post('/community/{post}/like', [CommunityController::class, 'like'])->name('community.like');
+        Route::post('/community/{post}/comments', [CommunityController::class, 'storeComment'])->name('community.comments.store');
+        Route::post('/community/{post}/vote', [CommunityController::class, 'vote'])->name('community.vote');
+    });
 
     // Healthcare
-    Route::get('/healthcare', [HealthcareController::class, 'index'])->name('healthcare.index');
-    Route::post('/healthcare', [HealthcareController::class, 'store'])->name('healthcare.store');
+    Route::middleware('module:healthcare-contacts')->group(function () {
+        Route::get('/healthcare', [HealthcareController::class, 'index'])->name('healthcare.index');
+        Route::post('/healthcare', [HealthcareController::class, 'store'])->name('healthcare.store');
+    });
 
     // Jobs
-    Route::get('/jobs', [JobController::class, 'index'])->name('jobs.index');
-    Route::get('/jobs/create', [JobController::class, 'create'])->name('jobs.create');
-    Route::post('/jobs', [JobController::class, 'store'])->name('jobs.store');
-    Route::post('/jobs/{job}/close', [JobController::class, 'close'])->name('jobs.close');
+    Route::middleware('module:job-posts')->group(function () {
+        Route::get('/jobs', [JobController::class, 'index'])->name('jobs.index');
+        Route::get('/jobs/create', [JobController::class, 'create'])->name('jobs.create');
+        Route::post('/jobs', [JobController::class, 'store'])->name('jobs.store');
+        Route::post('/jobs/{job}/close', [JobController::class, 'close'])->name('jobs.close');
+    });
 
     // Smart City
     Route::get('/smart', [SmartCityController::class, 'index'])->name('smart.index');
@@ -251,7 +275,9 @@ Route::middleware(['auth', 'approved', 'tenant.active'])->group(function () {
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
 
     // Roles (admin only — enforced in controller)
-    Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
-    Route::post('/roles', [RoleController::class, 'store'])->name('roles.store');
+    Route::middleware('module:roles')->group(function () {
+        Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
+        Route::post('/roles', [RoleController::class, 'store'])->name('roles.store');
+    });
     Route::put('/roles/{role}', [RoleController::class, 'update'])->name('roles.update');
 });

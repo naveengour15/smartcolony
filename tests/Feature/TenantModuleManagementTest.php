@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\SuperAdmin\SuperAdmin;
 use App\Models\Tenant;
 use App\Models\TenantModule;
+use App\Models\User;
 use App\Support\AdminModules;
 use Database\Seeders\TenantModuleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -98,5 +99,30 @@ class TenantModuleManagementTest extends TestCase
             count(AdminModules::all()),
             TenantModule::query()->where('tenant_id', $tenant->id)->count()
         );
+    }
+
+    public function test_inactive_modules_are_hidden_and_blocked_for_colony_users(): void
+    {
+        $resident = User::create([
+            'name' => 'Module Test Resident',
+            'mobile' => '9898989898',
+            'password' => 'resident-password',
+            'role' => 'resident',
+            'status' => 'approved',
+        ]);
+
+        TenantModule::query()
+            ->where('tenant_id', 1)
+            ->where('name', 'expenses')
+            ->update(['status' => 'inactive']);
+
+        $this->actingAs($resident)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee(route('expenses.index'))
+            ->assertSee(route('events.index'));
+
+        $this->get(route('expenses.index'))->assertNotFound();
+        $this->get(route('events.index'))->assertOk();
     }
 }

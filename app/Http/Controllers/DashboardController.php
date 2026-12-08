@@ -7,6 +7,7 @@ use App\Models\Complaint;
 use App\Models\Event;
 use App\Models\MaintenanceBill;
 use App\Models\Notice;
+use App\Models\TenantModule;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
@@ -29,12 +30,20 @@ class DashboardController extends Controller
             ? User::where('status', 'pending')->latest()->get()
             : collect();
 
-        $notices = Notice::with('poster')->latest()->get();
-        $announcements = CommunityPost::with('user')->latest()->get();
-        $events = Event::withCount('rsvps')
-            ->whereDate('event_date', '>=', now()->toDateString())
-            ->orderBy('event_date')
-            ->get();
+        $tenantId = $user->tenant_id ? (int) $user->tenant_id : null;
+
+        $notices = TenantModule::isEnabledForTenant($tenantId, 'notices')
+            ? Notice::with('poster')->latest()->get()
+            : collect();
+        $announcements = TenantModule::isEnabledForTenant($tenantId, 'community-posts')
+            ? CommunityPost::with('user')->latest()->get()
+            : collect();
+        $events = TenantModule::isEnabledForTenant($tenantId, 'events')
+            ? Event::withCount('rsvps')
+                ->whereDate('event_date', '>=', now()->toDateString())
+                ->orderBy('event_date')
+                ->get()
+            : collect();
 
         return view('dashboard', [
             'user' => $user,

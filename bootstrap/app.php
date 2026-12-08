@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsureModuleEnabled;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\EnsureTenantActive;
 use App\Http\Middleware\EnsureTenantAdmin;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'approved' => EnsureUserApproved::class,
             'admin' => EnsureAdmin::class,
+            'module' => EnsureModuleEnabled::class,
             'superadmin' => EnsureSuperAdmin::class,
             'tenant.active' => EnsureTenantActive::class,
             'tenant.admin' => EnsureTenantAdmin::class,
