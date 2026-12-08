@@ -12,6 +12,45 @@
         'subtitle' => 'MAINTENANCE INVOICE & DUES',
     ])
 
+    @if($canConfigureDefaultAmount ?? false)
+        <form method="POST" action="{{ route('maintenance.default-amount') }}" class="glass-card rounded-2xl p-5 border border-[#ffd76a]/25 space-y-3">
+            @csrf
+            <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[#ffd76a] text-lg">tune</span>
+                    <div>
+                        <h3 class="font-display text-xs font-bold text-[#e8ddff] uppercase tracking-wider">Monthly Maintenance Rate</h3>
+                        <p class="text-[11px] text-white/50">Applies automatically from <strong class="text-[#ffd76a]">{{ $nextMonthLabel }}</strong> onwards</p>
+                    </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/15 font-mono text-[10px] font-bold text-[#ffd76a] shrink-0">
+                    Current: ₹{{ number_format($currentDefaultAmount ?? 500) }}
+                </span>
+            </div>
+
+            <div class="flex items-end gap-2.5">
+                <div class="flex-1">
+                    <label class="font-mono text-[10.5px] font-bold text-[#ffd76a] tracking-wider uppercase block mb-1">
+                        Next Month Amount (₹)
+                    </label>
+                    <input name="amount" type="number" step="0.01" min="1" required
+                        value="{{ $nextMonthAmount ?? ($currentDefaultAmount ?? 500) }}" placeholder="500"
+                        class="w-full bg-white/[0.04] border border-white/15 focus:border-primary focus:ring-1 focus:ring-primary rounded-xl px-3.5 py-2.5 text-sm font-mono text-[#e8ddff] placeholder:text-white/30 focus:outline-none transition">
+                </div>
+                <button type="submit"
+                    class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#ffd76a] to-[#f4bf32] text-[#1a0b3d] font-display font-extrabold text-xs flex items-center gap-1.5 shadow-md active:scale-95 transition cursor-pointer shrink-0">
+                    <span class="material-symbols-outlined text-base">save</span>
+                    <span>Save Rate</span>
+                </button>
+            </div>
+            @if($nextMonthAmount !== null)
+                <p class="text-[11px] font-mono text-emerald-300">
+                    Scheduled: ₹{{ number_format($nextMonthAmount) }}/month starting {{ \Carbon\Carbon::createFromFormat('Y-m', $nextEffectiveMonth)->format('F Y') }}
+                </p>
+            @endif
+        </form>
+    @endif
+
     <form method="POST" action="{{ route('maintenance.store') }}" class="space-y-4">
         @csrf
 
@@ -46,7 +85,7 @@
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="font-mono text-[10.5px] font-bold text-[#ffd76a] tracking-wider uppercase block mb-1">Amount (₹)</label>
-                    <input name="amount" type="number" step="0.01" value="{{ old('amount', 2500) }}" placeholder="2500" required
+                    <input name="amount" type="number" step="0.01" value="{{ old('amount', $currentDefaultAmount ?? 500) }}" placeholder="500" required
                         class="w-full bg-white/[0.04] border border-white/15 focus:border-primary focus:ring-1 focus:ring-primary rounded-xl px-3.5 py-2.5 text-sm font-mono text-[#e8ddff] placeholder:text-white/30 focus:outline-none transition">
                 </div>
                 <div>

@@ -39,6 +39,7 @@ class AdminModules
             'community-posts' => ['label' => 'Community posts', 'model' => CommunityPost::class],
             'healthcare-contacts' => ['label' => 'Healthcare Contacts', 'model' => HealthcareContact::class],
             'job-posts' => ['label' => 'Jobs & services', 'model' => JobPost::class],
+            'smart-city' => ['label' => 'Smart City', 'model' => null],
             'roles' => ['label' => 'Roles', 'model' => Role::class],
         ];
     }

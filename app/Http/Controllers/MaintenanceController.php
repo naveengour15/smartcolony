@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Concerns\TenantContext;
 use App\Models\MaintenanceBill;
+use App\Models\Tenant;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 
 class MaintenanceController extends Controller
@@ -89,9 +92,98 @@ class MaintenanceController extends Controller
             $query->where('status', $filters['status']);
         }
 
-        $totalPending = (clone $query)->where('status', '!=', 'paid')->sum('amount');
+        $totalPending = 0;
+        $targetDate = null;
 
-        $bills = $query->latest('due_date')->paginate(30)->withQueryString();
+        if ($selectedPeriod !== 'all' && ($filters['status'] ?? null) !== 'trashed') {
+            $targetDate = $this->parseMonthDate($selectedPeriod);
+        } elseif ($selectedPeriod === 'all' && ($filters['status'] ?? null) !== 'trashed') {
+            $targetDate = now();
+        }
+
+        if ($targetDate && ($filters['status'] ?? null) !== 'trashed') {
+            $dbBills = $query->latest('due_date')->get();
+            $targetPeriodLabel = $targetDate->format('F Y');
+            $periodEnd = $targetDate->copy()->endOfMonth();
+            $defaultAmount = $this->defaultMonthlyAmount($targetDate);
+
+            $existingUserIds = $dbBills
+                ->filter(fn ($b) => strcasecmp((string) $b->period, $targetPeriodLabel) === 0
+                    || ($b->due_date && $b->due_date->format('Y-m') === $targetDate->format('Y-m')))
+                ->pluck('user_id')
+                ->all();
+
+            // Also check DB bills for that period without status filter so paid/overdue residents aren't duplicated as virtual pending
+            $allPeriodUserIds = MaintenanceBill::query()
+                ->where(function ($q) use ($targetPeriodLabel, $targetDate, $periodEnd) {
+                    $q->where('period', $targetPeriodLabel)
+                        ->orWhereBetween('due_date', [
+                            $targetDate->copy()->startOfMonth()->toDateString(),
+                            $periodEnd->toDateString(),
+                        ]);
+                })
+                ->pluck('user_id')
+                ->merge($existingUserIds)
+                ->unique()
+                ->all();
+
+            $residentQuery = User::query()
+                ->where('role', 'resident')
+                ->where('status', 'approved')
+                ->where(function ($q) use ($periodEnd) {
+                    $q->where(function ($sub) use ($periodEnd) {
+                        $sub->whereNotNull('member_since')->whereDate('member_since', '<=', $periodEnd);
+                    })->orWhere(function ($sub) use ($periodEnd) {
+                        $sub->whereNull('member_since')->where('created_at', '<=', $periodEnd);
+                    });
+                })
+                ->when(! $user->canPermission('Manage bills'), fn ($q) => $q->where('id', $user->id))
+                ->when(filled($filters['search'] ?? null) || filled($filters['name'] ?? null) || filled($filters['mobile'] ?? null), function ($q) use ($filters) {
+                    $term = trim($filters['search'] ?? ($filters['name'] ?? $filters['mobile']));
+                    $q->where(function ($sub) use ($term) {
+                        $sub->where('name', 'like', "%{$term}%")
+                            ->orWhere('house_no', 'like', "%{$term}%")
+                            ->orWhere('mobile', 'like', "%{$term}%");
+                    });
+                })
+                ->whereNotIn('id', $allPeriodUserIds)
+                ->orderBy('house_no')
+                ->orderBy('name');
+
+            $virtualBills = collect();
+            $statusFilter = $filters['status'] ?? null;
+            if (! $statusFilter || $statusFilter === 'pending') {
+                $dueDate = $targetDate->copy()->day(min(15, $targetDate->daysInMonth));
+                $virtualBills = $residentQuery->get()->map(function (User $resident) use ($targetPeriodLabel, $defaultAmount, $dueDate) {
+                    $bill = new MaintenanceBill([
+                        'user_id' => $resident->id,
+                        'period' => $targetPeriodLabel,
+                        'amount' => $defaultAmount,
+                        'due_date' => $dueDate,
+                        'status' => 'pending',
+                    ]);
+                    $bill->setRelation('user', $resident);
+
+                    return $bill;
+                });
+            }
+
+            $merged = $dbBills->concat($virtualBills)->values();
+            $totalPending = $merged->where('status', '!=', 'paid')->sum('amount');
+
+            $perPage = 30;
+            $page = LengthAwarePaginator::resolveCurrentPage();
+            $bills = new LengthAwarePaginator(
+                $merged->forPage($page, $perPage)->values(),
+                $merged->count(),
+                $perPage,
+                $page,
+                ['path' => $request->url(), 'query' => $request->query()]
+            );
+        } else {
+            $totalPending = (clone $query)->where('status', '!=', 'paid')->sum('amount');
+            $bills = $query->latest('due_date')->paginate(30)->withQueryString();
+        }
 
         $groupedBills = $bills->getCollection()->groupBy(function ($bill) {
             return $bill->period ?: ($bill->due_date ? $bill->due_date->format('F Y') : 'Other');
@@ -118,8 +210,42 @@ class MaintenanceController extends Controller
     {
         $this->authorizeAdmin();
         $residents = User::where('role', 'resident')->where('status', 'approved')->orderBy('house_no')->get();
+        $tenantId = TenantContext::id() ?? Auth::user()?->tenant_id;
+        $tenant = $tenantId ? Tenant::query()->find($tenantId) : null;
+        $currentDefaultAmount = $this->defaultMonthlyAmount(now());
+        $nextMonthAmount = $tenant?->next_maintenance_amount !== null ? (float) $tenant->next_maintenance_amount : null;
+        $nextEffectiveMonth = $tenant?->next_maintenance_effective_month;
+        $nextMonthLabel = now()->addMonth()->format('F Y');
+        $canConfigureDefaultAmount = $this->canConfigureDefaultAmount();
 
-        return view('maintenance.create', compact('residents'));
+        return view('maintenance.create', compact(
+            'residents',
+            'currentDefaultAmount',
+            'nextMonthAmount',
+            'nextEffectiveMonth',
+            'nextMonthLabel',
+            'canConfigureDefaultAmount'
+        ));
+    }
+
+    public function updateDefaultAmount(Request $request)
+    {
+        abort_unless($this->canConfigureDefaultAmount(), 403);
+
+        $validated = $request->validate([
+            'amount' => ['required', 'numeric', 'min:1', 'max:1000000'],
+        ]);
+
+        $tenantId = TenantContext::id() ?? Auth::user()?->tenant_id;
+        $tenant = Tenant::query()->findOrFail($tenantId);
+        $effectiveDate = now()->addMonth();
+
+        $tenant->update([
+            'next_maintenance_amount' => $validated['amount'],
+            'next_maintenance_effective_month' => $effectiveDate->format('Y-m'),
+        ]);
+
+        return back()->with('toast', 'Monthly maintenance amount set to ₹'.number_format((float) $validated['amount']).' starting '.$effectiveDate->format('F Y'));
     }
 
     public function store(Request $request)
@@ -207,6 +333,109 @@ class MaintenanceController extends Controller
         ]);
 
         return back()->with('toast', 'Payment recorded — receipt '.$bill->receipt_no);
+    }
+
+    public function payResident(Request $request)
+    {
+        $this->authorizeAdmin();
+
+        $validated = $request->validate([
+            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'period' => ['required', 'string', 'max:30'],
+            'amount' => ['nullable', 'numeric', 'min:1'],
+        ]);
+
+        $resident = User::query()
+            ->where('id', $validated['user_id'])
+            ->where('role', 'resident')
+            ->where('status', 'approved')
+            ->firstOrFail();
+
+        $existing = MaintenanceBill::query()
+            ->where('user_id', $resident->id)
+            ->where('period', $validated['period'])
+            ->first();
+
+        if ($existing) {
+            if ($existing->status === 'paid') {
+                return back()->with('toast', 'Already paid — receipt '.$existing->receipt_no);
+            }
+
+            $existing->update([
+                'status' => 'paid',
+                'paid_at' => now(),
+                'receipt_no' => 'RCPT-'.now()->format('ymd').'-'.$existing->id,
+            ]);
+
+            return back()->with('toast', 'Payment recorded — receipt '.$existing->receipt_no);
+        }
+
+        $parsedDate = $this->parseMonthDate($validated['period']) ?? now();
+
+        $bill = MaintenanceBill::create([
+            'user_id' => $resident->id,
+            'period' => $validated['period'],
+            'amount' => $validated['amount'] ?? $this->defaultMonthlyAmount($parsedDate),
+            'due_date' => $parsedDate->copy()->day(min(15, $parsedDate->daysInMonth))->toDateString(),
+            'status' => 'paid',
+            'paid_at' => now(),
+        ]);
+
+        $bill->update([
+            'receipt_no' => 'RCPT-'.now()->format('ymd').'-'.$bill->id,
+        ]);
+
+        return back()->with('toast', 'Payment recorded — receipt '.$bill->receipt_no);
+    }
+
+    protected function parseMonthDate(?string $period): ?Carbon
+    {
+        if (! $period || $period === 'all') {
+            return null;
+        }
+
+        try {
+            if (preg_match('/^\d{4}-\d{2}$/', $period)) {
+                return Carbon::createFromFormat('Y-m', $period)->startOfMonth();
+            }
+
+            return Carbon::parse($period)->startOfMonth();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    protected function defaultMonthlyAmount(?Carbon $targetDate = null): float
+    {
+        $tenantId = TenantContext::id() ?? Auth::user()?->tenant_id;
+        $tenant = $tenantId ? Tenant::query()->find($tenantId) : null;
+
+        if (! $tenant) {
+            return 500.0;
+        }
+
+        $targetMonth = ($targetDate ?? now())->format('Y-m');
+        if ($tenant->next_maintenance_amount !== null
+            && $tenant->next_maintenance_effective_month
+            && $targetMonth >= $tenant->next_maintenance_effective_month) {
+            return (float) $tenant->next_maintenance_amount;
+        }
+
+        return (float) ($tenant->default_maintenance_amount ?? 500.0);
+    }
+
+    protected function canConfigureDefaultAmount(): bool
+    {
+        $user = Auth::user();
+        if (! $user) {
+            return false;
+        }
+
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return strtolower(trim($user->assignedRole?->name ?? '')) === 'president';
     }
 
     public function destroy(MaintenanceBill $bill)

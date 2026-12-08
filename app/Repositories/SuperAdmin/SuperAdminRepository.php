@@ -55,6 +55,9 @@ class SuperAdminRepository
     {
         $counts = [];
         foreach ($this->modules() as $key => $module) {
+            if (! ($module['model'] ?? null)) {
+                continue;
+            }
             $query = $this->moduleQuery($module['model']);
             if ($tenantId !== null) {
                 $query->where('tenant_id', $tenantId);
@@ -123,7 +126,7 @@ class SuperAdminRepository
 
     public function records(string $moduleKey, ?int $tenantId, int $perPage = 10, array $filters = []): LengthAwarePaginator
     {
-        abort_unless(isset($this->modules()[$moduleKey]), 404);
+        abort_unless(isset($this->modules()[$moduleKey]) && ($this->modules()[$moduleKey]['model'] ?? null), 404);
 
         $module = $this->modules()[$moduleKey];
         $query = $this->moduleQuery($module['model'])->with('tenant');
@@ -255,7 +258,7 @@ class SuperAdminRepository
 
     public function recordForEdit(string $moduleKey, int $recordId, ?int $tenantId): Model
     {
-        abort_unless(isset($this->modules()[$moduleKey]), 404);
+        abort_unless(isset($this->modules()[$moduleKey]) && ($this->modules()[$moduleKey]['model'] ?? null), 404);
 
         $query = $this->moduleQuery($this->modules()[$moduleKey]['model'])->with('tenant');
 
@@ -268,7 +271,7 @@ class SuperAdminRepository
 
     public function newRecord(string $moduleKey, int $tenantId): Model
     {
-        abort_unless(isset($this->modules()[$moduleKey]) && $moduleKey !== 'roles', 404);
+        abort_unless(isset($this->modules()[$moduleKey]) && ($this->modules()[$moduleKey]['model'] ?? null) && $moduleKey !== 'roles', 404);
         $modelClass = $this->modules()[$moduleKey]['model'];
         $record = new $modelClass;
         $record->setAttribute('tenant_id', $tenantId);
@@ -329,7 +332,7 @@ class SuperAdminRepository
 
     public function updateRules(string $moduleKey, Model $record): array
     {
-        abort_unless(isset($this->modules()[$moduleKey]), 404);
+        abort_unless(isset($this->modules()[$moduleKey]) && ($this->modules()[$moduleKey]['model'] ?? null), 404);
 
         $model = new ($this->modules()[$moduleKey]['model']);
         $columns = collect(Schema::getColumns($model->getTable()))->keyBy('name');

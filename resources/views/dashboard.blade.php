@@ -111,7 +111,7 @@
                 ['community.index', 'from-[#6366f1] to-[#4338ca]', 'Announcements', 'campaign', 'community-posts'],
                 ['healthcare.index', 'from-[#14b8a6] to-[#0f766e]', 'Healthcare', 'local_hospital', 'healthcare-contacts'],
                 ['jobs.index', 'from-[#eab308] to-[#ca8a04]', 'Jobs', 'work', 'job-posts'],
-                ['smart.index', 'from-[#0284c7] to-[#0369a1]', 'Smart City', 'precision_manufacturing', null],
+                ['smart.index', 'from-[#0284c7] to-[#0369a1]', 'Smart City', 'precision_manufacturing', 'smart-city'],
                 ['reports.index', 'from-[#a855f7] to-[#7e22ce]', 'Reports', 'analytics', null],
                 ['roles.index', 'from-[#64748b] to-[#334155]', 'Roles', 'admin_panel_settings', 'roles'],
             ];

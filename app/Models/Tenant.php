@@ -20,6 +20,7 @@ class Tenant extends Authenticatable
         'name', 'slug', 'domain', 'email', 'password', 'state', 'city',
         'pincode', 'address', 'contact', 'colony_image', 'logo',
         'registration_no', 'latitude', 'longitude', 'is_active',
+        'default_maintenance_amount', 'next_maintenance_amount', 'next_maintenance_effective_month',
     ];
 
     protected $hidden = ['password', 'remember_token'];

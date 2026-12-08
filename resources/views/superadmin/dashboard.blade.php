@@ -89,16 +89,18 @@
                 'roles' => 'admin_panel_settings',
             ])
             @foreach ($modules as $key => $module)
-                <a href="{{ route('superadmin.records', array_filter(['module' => $key, 'tenant_id' => $selectedTenant])) }}"
-                   class="panel dashboard-module">
-                    <span style="display:flex;align-items:center;gap:11px;font-weight:700;">
-                        <span class="dashboard-icon" style="width:36px;height:36px;flex-basis:36px;border-radius:10px;">
-                            <span class="material-symbols-outlined" aria-hidden="true">{{ $moduleIcons[$key] ?? 'folder' }}</span>
+                @if ($module['model'] ?? null)
+                    <a href="{{ route('superadmin.records', array_filter(['module' => $key, 'tenant_id' => $selectedTenant])) }}"
+                       class="panel dashboard-module">
+                        <span style="display:flex;align-items:center;gap:11px;font-weight:700;">
+                            <span class="dashboard-icon" style="width:36px;height:36px;flex-basis:36px;border-radius:10px;">
+                                <span class="material-symbols-outlined" aria-hidden="true">{{ $moduleIcons[$key] ?? 'folder' }}</span>
+                            </span>
+                            {{ $module['label'] }}
                         </span>
-                        {{ $module['label'] }}
-                    </span>
-                    <span style="color:#f4bf32;font-size:13px;font-weight:800;">{{ number_format($counts[$key]) }}</span>
-                </a>
+                        <span style="color:#f4bf32;font-size:13px;font-weight:800;">{{ number_format($counts[$key]) }}</span>
+                    </a>
+                @endif
             @endforeach
         </div>
     </section>

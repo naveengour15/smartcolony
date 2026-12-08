@@ -181,13 +181,15 @@
                                 'roles' => 'admin_panel_settings',
                             ])
                             @foreach ($modules as $key => $module)
-                                <a class="nav-link {{ request()->route('module') === $key ? 'active' : '' }}"
-                                   href="{{ route($routePrefix.'.records', array_filter(['module' => $key, 'tenant_id' => $routePrefix === 'superadmin' ? ($selectedTenant ?? null) : null])) }}">
-                                    <span class="nav-main"><span class="material-symbols-outlined nav-icon" aria-hidden="true">{{ $moduleIcons[$key] ?? 'folder' }}</span><span>{{ $module['label'] }}</span></span>
-                                    @if (isset($counts[$key]))
-                                        <span class="nav-count">{{ number_format($counts[$key]) }}</span>
-                                    @endif
-                                </a>
+                                @if ($module['model'] ?? null)
+                                    <a class="nav-link {{ request()->route('module') === $key ? 'active' : '' }}"
+                                       href="{{ route($routePrefix.'.records', array_filter(['module' => $key, 'tenant_id' => $routePrefix === 'superadmin' ? ($selectedTenant ?? null) : null])) }}">
+                                        <span class="nav-main"><span class="material-symbols-outlined nav-icon" aria-hidden="true">{{ $moduleIcons[$key] ?? 'folder' }}</span><span>{{ $module['label'] }}</span></span>
+                                        @if (isset($counts[$key]))
+                                            <span class="nav-count">{{ number_format($counts[$key]) }}</span>
+                                        @endif
+                                    </a>
+                                @endif
                             @endforeach
                         </div>
                     </div>

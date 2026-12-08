@@ -174,11 +174,13 @@ Route::middleware(['auth', 'approved', 'tenant.active'])->group(function () {
         Route::get('/maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
         Route::get('/maintenance/create', [MaintenanceController::class, 'create'])->name('maintenance.create');
         Route::post('/maintenance', [MaintenanceController::class, 'store'])->name('maintenance.store');
+        Route::post('/maintenance/default-amount', [MaintenanceController::class, 'updateDefaultAmount'])->name('maintenance.default-amount');
         Route::post('/maintenance/bulk-delete', [MaintenanceController::class, 'bulkDestroy'])->name('maintenance.bulk-destroy');
         Route::post('/maintenance/bulk-restore', [MaintenanceController::class, 'bulkRestore'])->name('maintenance.bulk-restore');
         Route::post('/maintenance/{id}/restore', [MaintenanceController::class, 'restore'])->name('maintenance.restore');
         Route::delete('/maintenance/{bill}', [MaintenanceController::class, 'destroy'])->name('maintenance.destroy');
         Route::post('/maintenance/{bill}/pay', [MaintenanceController::class, 'pay'])->name('maintenance.pay');
+        Route::post('/maintenance/pay-resident', [MaintenanceController::class, 'payResident'])->name('maintenance.pay-resident');
     });
 
     // Expenses
@@ -269,7 +271,13 @@ Route::middleware(['auth', 'approved', 'tenant.active'])->group(function () {
     });
 
     // Smart City
-    Route::get('/smart', [SmartCityController::class, 'index'])->name('smart.index');
+    Route::middleware('module:smart-city')->group(function () {
+        Route::get('/smart', [SmartCityController::class, 'index'])->name('smart.index');
+        Route::post('/smart', [SmartCityController::class, 'store'])->name('smart.store');
+        Route::put('/smart/{utility}', [SmartCityController::class, 'update'])->name('smart.update');
+        Route::post('/smart/{utility}/toggle', [SmartCityController::class, 'toggle'])->name('smart.toggle');
+        Route::delete('/smart/{utility}', [SmartCityController::class, 'destroy'])->name('smart.destroy');
+    });
 
     // Reports (admin only — enforced in controller)
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');

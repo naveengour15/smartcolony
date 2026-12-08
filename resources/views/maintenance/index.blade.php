@@ -404,17 +404,34 @@
                                                         <div class="flex items-center gap-1.5 pt-1">
                                                             @if (!$bill->trashed())
                                                                 @if ($bill->status !== 'paid')
-                                                                    <form method="POST"
-                                                                        action="{{ route('maintenance.pay', $bill) }}"
-                                                                        class="inline">
-                                                                        @csrf
-                                                                        <button type="submit" title="Mark Paid"
-                                                                            class="px-2 py-0.5 rounded-lg bg-gradient-to-r from-[#ffd76a] to-[#f4bf32] text-[#1a0b3d] font-display font-extrabold text-[10px] flex items-center gap-0.5 shadow-sm active:scale-95 transition cursor-pointer">
-                                                                            <span
-                                                                                class="material-symbols-outlined text-[11px] font-bold">check_circle</span>
-                                                                            <span>Pay</span>
-                                                                        </button>
-                                                                    </form>
+                                                                    @if ($bill->exists)
+                                                                        <form method="POST"
+                                                                            action="{{ route('maintenance.pay', $bill) }}"
+                                                                            class="inline">
+                                                                            @csrf
+                                                                            <button type="submit" title="Mark Paid"
+                                                                                class="px-2 py-0.5 rounded-lg bg-gradient-to-r from-[#ffd76a] to-[#f4bf32] text-[#1a0b3d] font-display font-extrabold text-[10px] flex items-center gap-0.5 shadow-sm active:scale-95 transition cursor-pointer">
+                                                                                <span
+                                                                                    class="material-symbols-outlined text-[11px] font-bold">check_circle</span>
+                                                                                <span>Pay</span>
+                                                                            </button>
+                                                                        </form>
+                                                                    @else
+                                                                        <form method="POST"
+                                                                            action="{{ route('maintenance.pay-resident') }}"
+                                                                            class="inline">
+                                                                            @csrf
+                                                                            <input type="hidden" name="user_id" value="{{ $bill->user_id }}">
+                                                                            <input type="hidden" name="period" value="{{ $bill->period }}">
+                                                                            <input type="hidden" name="amount" value="{{ $bill->amount }}">
+                                                                            <button type="submit" title="Mark Paid"
+                                                                                class="px-2 py-0.5 rounded-lg bg-gradient-to-r from-[#ffd76a] to-[#f4bf32] text-[#1a0b3d] font-display font-extrabold text-[10px] flex items-center gap-0.5 shadow-sm active:scale-95 transition cursor-pointer">
+                                                                                <span
+                                                                                    class="material-symbols-outlined text-[11px] font-bold">check_circle</span>
+                                                                                <span>Pay</span>
+                                                                            </button>
+                                                                        </form>
+                                                                    @endif
                                                                 @endif
                                                             @else
                                                                 <form method="POST"
